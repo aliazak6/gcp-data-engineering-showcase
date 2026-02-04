@@ -1,0 +1,39 @@
+options:
+  logging: CLOUD_LOGGING_ONLY
+  pool: {}
+projectId: example-project
+substitutions:
+  _IMAGE: us-central1-docker.pkg.dev/example-project/functions/prediction-worker:latest
+  _SERVICE: prediction-worker
+  _REGION: us-central1
+  _SERVICE_ACCOUNT: prediction-worker-svc@example-project.iam.gserviceaccount.com
+  _SHEET_ID: 19hcimdmzGlXndjqtklZjUBytkkL4SclqkHhs_Z3b9Fo
+steps:
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -t
+      - $_IMAGE
+      - -f
+      - prediction_worker/Dockerfile
+      - .
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - $_IMAGE
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - $_SERVICE
+      - --image=$_IMAGE
+      - --region=$_REGION
+      - --no-allow-unauthenticated
+      - --port=8080
+      - --service-account=$_SERVICE_ACCOUNT
+      - --concurrency=1
+      - --max-instances=1
+      - --set-env-vars=SHEET_ID=$_SHEET_ID
+images:
+  - $_IMAGE

@@ -1,0 +1,38 @@
+options:
+  logging: CLOUD_LOGGING_ONLY
+  pool: {}
+projectId: example-project
+substitutions:
+  _IMAGE: us-central1-docker.pkg.dev/example-project/functions/sheet-manager:latest
+  _SERVICE: prediction-sheet-manager
+  _REGION: us-central1
+  _SERVICE_ACCOUNT: sheet-manager-svc@example-project.iam.gserviceaccount.com
+  _SHEET_ID: 19hcimdmzGlXndjqtklZjUBytkkL4SclqkHhs_Z3b9Fo
+steps:
+  - name: gcr.io/cloud-builders/docker
+    dir: .
+    args:
+      - build
+      - -t
+      - $_IMAGE
+      - -f
+      - sheet_manager/Dockerfile
+      - .
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - $_IMAGE
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - $_SERVICE
+      - --image=$_IMAGE
+      - --region=$_REGION
+      - --no-allow-unauthenticated
+      - --port=8080
+      - --service-account=$_SERVICE_ACCOUNT
+      - --set-env-vars=SHEET_ID=$_SHEET_ID
+images:
+  - $_IMAGE

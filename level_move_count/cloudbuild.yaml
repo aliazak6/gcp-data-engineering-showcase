@@ -1,0 +1,42 @@
+options:
+  logging: CLOUD_LOGGING_ONLY
+  pool: {}
+projectId: $PROJECT_ID
+steps:
+  # Step 1: Build the Docker image
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - build
+      - -t
+      - us-central1-docker.pkg.dev/$PROJECT_ID/functions/level-move-count:latest
+      - -f
+      - level_move_count/Dockerfile
+      - .
+  
+  # Step 2: Push the image
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - us-central1-docker.pkg.dev/$PROJECT_ID/functions/level-move-count:latest
+  
+  # Step 3: Deploy to Cloud Run
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    args:
+      - gcloud
+      - run
+      - deploy
+      - level-move-count
+      - --image=us-central1-docker.pkg.dev/$PROJECT_ID/functions/level-move-count:latest
+      - --region=us-central1
+      - --platform=managed
+      - --port=8080
+      - --no-allow-unauthenticated
+      - --memory=1Gi
+      - --timeout=540s
+      - --max-instances=10
+      - --min-instances=0
+
+
+
+images:
+  - us-central1-docker.pkg.dev/$PROJECT_ID/functions/level-move-count:latest

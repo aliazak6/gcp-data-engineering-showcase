@@ -1,0 +1,8 @@
+[
+  {"name": "eventTime", "type": "TIMESTAMP"},
+  {"name": "user", "type": "INT64"},
+  {"name": "level", "type": "INT64"},
+  {"name": "state", "type": "STRING"},
+  {"name": "processTime", "type": "TIMESTAMP"},
+  {"name": "source_file", "type": "STRING"}
+]

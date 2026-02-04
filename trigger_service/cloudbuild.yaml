@@ -1,0 +1,40 @@
+options:
+  logging: CLOUD_LOGGING_ONLY
+  pool: {}
+projectId: example-project
+substitutions:
+  _IMAGE: us-central1-docker.pkg.dev/example-project/functions/prediction-trigger:latest
+  _SERVICE: prediction-trigger
+  _REGION: us-central1
+  _SERVICE_ACCOUNT: trigger-svc@example-project.iam.gserviceaccount.com
+  _SHEET_ID: 19hcimdmzGlXndjqtklZjUBytkkL4SclqkHhs_Z3b9Fo
+  _PUBSUB_TOPIC: projects/example-project/topics/level-move-predict
+  _SECRET_TOKEN: 4DojCc8k9XR05vKkliYPgPxdJ3HtQsJ1NO7PJxnFFIg
+steps:
+  - name: gcr.io/cloud-builders/docker
+    dir: .
+    args:
+      - build
+      - -t
+      - $_IMAGE
+      - -f
+      - trigger_service/Dockerfile
+      - .
+  - name: gcr.io/cloud-builders/docker
+    args:
+      - push
+      - $_IMAGE
+  - name: gcr.io/google.com/cloudsdktool/cloud-sdk
+    entrypoint: gcloud
+    args:
+      - run
+      - deploy
+      - $_SERVICE
+      - --image=$_IMAGE
+      - --region=$_REGION
+      - --no-allow-unauthenticated
+      - --port=8080
+      - --service-account=$_SERVICE_ACCOUNT
+      - --set-env-vars=SHEET_ID=$_SHEET_ID,TOPIC=$_PUBSUB_TOPIC,SECRET_TOKEN=$_SECRET_TOKEN
+images:
+  - $_IMAGE
